@@ -5,11 +5,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as DocumentPicker from 'expo-document-picker';
 import { FileText, RefreshCw, Upload } from 'lucide-react-native';
-import { colors, spacing } from '../../../src/theme';
+import { colors, radius, spacing } from '../../../src/theme';
 import { useOperationsStore } from '../../../src/store/useOperationsStore';
 import { useTenantStore } from '../../../src/store/useTenantStore';
 import { formatDate, formatINR } from '../../../src/utils/format';
-import { AnimatedCheckmark, usePressHaptics } from '../../../src/components/motion';
+import { AnimatedCheckmark, CountUp, usePressHaptics } from '../../../src/components/motion';
 import { AppText, BottomSheet, Button, Card, DatePickerField, EmptyState, Input, ScreenHeader, StatusChip, Toast, } from '../../../src/components/ui';
 export default function AgreementDetailScreen() {
     const { id } = useLocalSearchParams();
@@ -95,6 +95,18 @@ export default function AgreementDetailScreen() {
 
       <BottomSheet visible={renewOpen} onClose={() => setRenewOpen(false)}>
         <AppText variant="heading" style={{ marginBottom: spacing.sm }}>Renew Agreement</AppText>
+        <View style={styles.compareRow}>
+          <View style={styles.compareCard}>
+            <AppText variant="caption" color={colors.textMuted}>CURRENT</AppText>
+            <AppText variant="body" weight="bold">{formatINR(agreement.monthlyRent)}/mo</AppText>
+            <AppText variant="caption" color={colors.textSecondary}>{formatDate(agreement.endDate)}</AppText>
+          </View>
+          <View style={[styles.compareCard, styles.compareCardNew]}>
+            <AppText variant="caption" color={colors.primary}>NEW</AppText>
+            <CountUp value={Number(newRent) || agreement.monthlyRent} prefix="₹" suffix="/mo" style={{ fontSize: 16, fontWeight: '700', color: colors.success }}/>
+            <AppText variant="caption" color={colors.textSecondary}>{formatDate(newEnd)}</AppText>
+          </View>
+        </View>
         <DatePickerField label="New Start Date" value={newStart} onChange={setNewStart}/>
         <DatePickerField label="New End Date" value={newEnd} onChange={setNewEnd}/>
         <Input label={t('admin.monthlyRent')} value={newRent} onChangeText={setNewRent} keyboardType="numeric"/>
@@ -106,4 +118,17 @@ const styles = StyleSheet.create({
     root: { flex: 1, backgroundColor: colors.background },
     scroll: { padding: spacing.md, gap: spacing.md },
     kv: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    compareRow: { flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.sm },
+    compareCard: {
+        flex: 1,
+        padding: spacing.sm,
+        borderRadius: radius.md,
+        backgroundColor: colors.surfaceMuted,
+        gap: 2,
+    },
+    compareCardNew: {
+        backgroundColor: colors.primaryTint,
+        borderWidth: 1,
+        borderColor: colors.primary,
+    },
 });

@@ -32,3 +32,4 @@ export * from './LockedAction';
 export * from './PropertyUnitsSection';
 export * from './LoadingKit';
 export * from './GlassCard';
+export * from './AppImage';

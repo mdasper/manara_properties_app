@@ -30,43 +30,40 @@ export default function PropertyFormScreen() {
     const { tenants, fetchTenants, updateTenant } = useTenantStore();
     const existing = id ? properties.find((p) => p.id === id) : undefined;
     const isEdit = Boolean(existing);
-    const [unitRows, setUnitRows] = useState([]);
+    const [unitRows, setUnitRows] = useState(() => {
+        if (!isEdit || !existing)
+            return [];
+        const propTenants = tenants.filter((ten) => ten.propertyId === existing.id);
+        const template = PROPERTY_UNIT_TEMPLATES[existing.id];
+        if (template) {
+            const overrides = existing.unitOverrides ?? {};
+            return template.map((tpl) => {
+                const match = propTenants.find((t) => t.unitNumber === tpl.unitNumber);
+                const ov = overrides[tpl.unitNumber];
+                return {
+                    id: match?.id ?? `tpl-${tpl.unitNumber}`,
+                    tenantId: match?.id ?? null,
+                    unitNumber: tpl.unitNumber,
+                    type: tpl.type,
+                    areaSqFt: ov?.areaSqFt ? String(ov.areaSqFt) : (match?.areaSqFt ? String(match.areaSqFt) : ''),
+                    rent: String(ov?.rent ?? match?.rent ?? tpl.defaultRent ?? 0),
+                };
+            });
+        }
+        return propTenants.map((u) => ({
+            id: u.id,
+            tenantId: u.id,
+            unitNumber: u.unitNumber || 'Unit',
+            type: 'Unit',
+            areaSqFt: u.areaSqFt ? String(u.areaSqFt) : '',
+            rent: u.rent ? String(u.rent) : '0',
+        }));
+    });
     useEffect(() => {
         if (isEdit && tenants.length === 0) {
             void fetchTenants();
         }
     }, [isEdit, tenants.length, fetchTenants]);
-    useEffect(() => {
-        if (isEdit && existing) {
-            const propTenants = tenants.filter((ten) => ten.propertyId === existing.id);
-            const template = PROPERTY_UNIT_TEMPLATES[existing.id];
-            if (template) {
-                const overrides = existing.unitOverrides ?? {};
-                setUnitRows(template.map((tpl) => {
-                    const match = propTenants.find((t) => t.unitNumber === tpl.unitNumber);
-                    const ov = overrides[tpl.unitNumber];
-                    return {
-                        id: match?.id ?? `tpl-${tpl.unitNumber}`,
-                        tenantId: match?.id ?? null,
-                        unitNumber: tpl.unitNumber,
-                        type: tpl.type,
-                        areaSqFt: ov?.areaSqFt ? String(ov.areaSqFt) : (match?.areaSqFt ? String(match.areaSqFt) : ''),
-                        rent: String(ov?.rent ?? match?.rent ?? tpl.defaultRent ?? 0),
-                    };
-                }));
-            }
-            else {
-                setUnitRows(propTenants.map((u) => ({
-                    id: u.id,
-                    tenantId: u.id,
-                    unitNumber: u.unitNumber || 'Unit',
-                    type: 'Unit',
-                    areaSqFt: u.areaSqFt ? String(u.areaSqFt) : '',
-                    rent: u.rent ? String(u.rent) : '0',
-                })));
-            }
-        }
-    }, [isEdit, existing?.id, tenants.length]);
     const [category, setCategory] = useState(existing?.category ?? 'mixed');
     const [managerId, setManagerId] = useState(existing?.managerId ?? 'user-mgr-1');
     const [isAvailable, setIsAvailable] = useState(existing?.isAvailable ?? true);

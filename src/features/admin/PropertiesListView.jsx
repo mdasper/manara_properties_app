@@ -8,7 +8,7 @@ import { colors, radius, spacing } from '../../theme';
 import { usePropertyStore } from '../../store/usePropertyStore';
 import { formatINR } from '../../utils/format';
 import { FadeInStagger, PressableScale } from '../../components/motion';
-import { AppText, Button, Card, CardSkeleton, EmptyState, FilterChipRow, IconButton, SearchBar, StatusChip, } from '../../components/ui';
+import { AppImage, AppText, Button, Card, CardSkeleton, EmptyState, FilterChipRow, IconButton, SearchBar, StatusChip, } from '../../components/ui';
 const BLURHASH = 'L6PZfSi_.AyE_3t7t7R**0o#DgR4';
 export function PropertiesListView() {
     const { t } = useTranslation();
@@ -44,7 +44,7 @@ export function PropertiesListView() {
         return (<FadeInStagger index={index}>
         <PressableScale onPress={() => router.push(`/(admin)/property/${item.id}`)}>
           <Card padded={false} style={styles.card}>
-            <Image source={{ uri: item.imageUrl }} placeholder={{ blurhash: BLURHASH }} style={styles.cover} contentFit="cover" transition={250}/>
+            <AppImage uri={item.imageUrl} monogram={item.name} style={styles.cover} recyclingKey={item.id}/>
             <View style={styles.body}>
               <View style={styles.rowBetween}>
                 <AppText variant="heading" style={{ flex: 1 }} numberOfLines={1}>

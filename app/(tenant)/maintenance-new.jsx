@@ -5,14 +5,19 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { X } from 'lucide-react-native';
+import { HelpCircle, Sparkles, Wrench, X, Zap } from 'lucide-react-native';
 import { colors, radius, spacing } from '../../src/theme';
 import { useAppStore } from '../../src/store/useAppStore';
 import { useTenantStore } from '../../src/store/useTenantStore';
 import { useOperationsStore } from '../../src/store/useOperationsStore';
 import { AnimatedCheckmark, PressableScale, usePressHaptics } from '../../src/components/motion';
 import { AppText, Button, Card, Chip, DatePickerField, Input, PhotoUploadTile, ScreenHeader, SegmentedTabs, Toast, } from '../../src/components/ui';
-const CATEGORIES = ['Plumbing', 'Electrical', 'Cleaning', 'Other'];
+const CATEGORIES = [
+    { key: 'Plumbing', label: 'Plumbing', Icon: Wrench },
+    { key: 'Electrical', label: 'Electrical', Icon: Zap },
+    { key: 'Cleaning', label: 'Cleaning', Icon: Sparkles },
+    { key: 'Other', label: 'Other', Icon: HelpCircle },
+];
 const SLOTS = ['Morning', 'Afternoon', 'Evening'];
 export default function TenantNewMaintenanceScreen() {
     const { t } = useTranslation();
@@ -73,8 +78,16 @@ export default function TenantNewMaintenanceScreen() {
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Card style={{ gap: spacing.sm }}>
           <AppText variant="heading">Category</AppText>
-          <View style={styles.wrapRow}>
-            {CATEGORIES.map((c) => (<Chip key={c} label={c} selected={category === c} onPress={() => setCategory(c)}/>))}
+          <View style={styles.catGrid}>
+            {CATEGORIES.map(({ key, label, Icon }) => {
+            const active = category === key;
+            return (<PressableScale key={key} onPress={() => setCategory(key)} style={[styles.catTile, active && styles.catTileActive]}>
+                  <Icon size={20} color={active ? colors.primary : colors.textSecondary}/>
+                  <AppText variant="small" weight="semibold" color={active ? colors.primary : colors.textSecondary}>
+                    {label}
+                  </AppText>
+                </PressableScale>);
+        })}
           </View>
 
           <Input label="Describe the issue *" placeholder="e.g. Kitchen tap is leaking" value={description} onChangeText={setDescription} multiline/>

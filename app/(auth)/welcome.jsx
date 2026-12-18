@@ -3,17 +3,15 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Path, Rect } from 'react-native-svg';
-import Animated, { Easing, FadeIn, FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Image } from 'expo-image';
-import { ArrowRight, Building2, Home, Languages, Shield } from 'lucide-react-native';
+import { ArrowRight, Building2, Languages } from 'lucide-react-native';
 import { brand } from '../../src/config/brand';
 import { useAppStore } from '../../src/store/useAppStore';
 import { getGreeting } from '../../src/features/greetings/getGreeting';
-import { durations, radius, spacing } from '../../src/theme';
+import { durations } from '../../src/theme';
 import { PressableScale } from '../../src/components/motion';
-import { AppText, IconButton } from '../../src/components/ui';
-import { BlurView } from 'expo-blur';
+import { AppText } from '../../src/components/ui';
 import { haptics } from '../../src/utils/haptics';
 export default function WelcomeScreen() {
     const router = useRouter();
@@ -21,21 +19,15 @@ export default function WelcomeScreen() {
     const toggleLanguage = useAppStore((s) => s.toggleLanguage);
     const setHasSeenWelcome = useAppStore((s) => s.setHasSeenWelcome);
     const greeting = getGreeting({ role: 'tenant', name: '', language });
-    const floatY = useSharedValue(0);
-    const keyScale = useSharedValue(0.8);
     const arrowX = useSharedValue(0);
     const exitRotateX = useSharedValue(0);
     const exitScale = useSharedValue(1);
     const exitOpacity = useSharedValue(1);
 
     useEffect(() => {
-        floatY.value = withRepeat(withSequence(withTiming(-8, { duration: 1800 }), withTiming(0, { duration: 1800 })), -1, true);
-        keyScale.value = withRepeat(withSequence(withSpring(1.08, { damping: 10 }), withSpring(1, { damping: 10 })), -1, true);
-        arrowX.value = withRepeat(withSequence(withTiming(5, { duration: 700 }), withTiming(0, { duration: 700 })), -1, true);
-    }, [arrowX, floatY, keyScale]);
+        arrowX.set(withRepeat(withSequence(withTiming(5, { duration: 700 }), withTiming(0, { duration: 700 })), -1, true));
+    }, [arrowX]);
 
-    const floatStyle = useAnimatedStyle(() => ({ transform: [{ translateY: floatY.value }] }));
-    const keyStyle = useAnimatedStyle(() => ({ transform: [{ scale: keyScale.value }] }));
     const arrowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: arrowX.value }] }));
     const exitStyle = useAnimatedStyle(() => ({
         transform: [
@@ -51,9 +43,9 @@ export default function WelcomeScreen() {
         haptics.success();
         setHasSeenWelcome(true);
         const ease = Easing.bezier(0.22, 1, 0.36, 1);
-        exitRotateX.value = withTiming(18, { duration: 680, easing: ease });
-        exitScale.value = withTiming(1.45, { duration: 680, easing: ease });
-        exitOpacity.value = withTiming(0, { duration: 650, easing: ease });
+        exitRotateX.set(withTiming(18, { duration: 680, easing: ease }));
+        exitScale.set(withTiming(1.45, { duration: 680, easing: ease }));
+        exitOpacity.set(withTiming(0, { duration: 650, easing: ease }));
         setTimeout(() => {
             router.replace('/(auth)/login');
         }, 650);

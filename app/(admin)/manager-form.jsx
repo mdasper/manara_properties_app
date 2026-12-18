@@ -4,7 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Image } from 'expo-image';
-import { Check } from 'lucide-react-native';
+import { Check, Lock } from 'lucide-react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { colors, radius, spacing } from '../../src/theme';
 import { useManagerStore } from '../../src/store/useManagerStore';
 import { usePropertyStore } from '../../src/store/usePropertyStore';
@@ -16,11 +17,25 @@ const DEFAULT_PERMS = {
     recordPayment: { enabled: true, needsApproval: false },
     updateMaintenance: { enabled: true, needsApproval: false },
 };
-const PERM_LABELS = [
-    { key: 'addTenant', label: 'Add tenant' },
-    { key: 'removeTenant', label: 'Remove tenant' },
-    { key: 'recordPayment', label: 'Record payment' },
-    { key: 'updateMaintenance', label: 'Update maintenance' },
+const PERM_GROUPS = [
+    {
+        title: 'Tenants & Leases',
+        items: [
+            { key: 'addTenant', label: 'Add tenant' },
+            { key: 'removeTenant', label: 'Remove tenant' },
+        ],
+    },
+    {
+        title: 'Payments & Maintenance',
+        items: [
+            { key: 'recordPayment', label: 'Record payment' },
+            { key: 'updateMaintenance', label: 'Update maintenance' },
+        ],
+    },
+];
+const LOCKED_PERMS = [
+    { key: 'deleteProperty', label: 'Delete property', reason: 'Admin-only: prevents accidental property removal.' },
+    { key: 'manageManagers', label: 'Manage other managers', reason: 'Admin-only: only admins can grant or revoke access.' },
 ];
 export default function ManagerFormScreen() {
     const { id } = useLocalSearchParams();
@@ -109,32 +124,59 @@ export default function ManagerFormScreen() {
           <AppText variant="heading" style={{ marginBottom: spacing.sm }}>
             {t('admin.permissions')}
           </AppText>
-          <View style={{ gap: spacing.md }}>
-            {PERM_LABELS.map(({ key, label }) => {
-            const rule = perms[key];
-            const summary = !rule.enabled
-                ? 'Blocked'
-                : rule.needsApproval
-                    ? `${label} (${t('admin.needsApproval').toLowerCase()})`
-                    : `${label} (allowed directly)`;
-            return (<View key={key} style={styles.permRow}>
+          <View style={{ gap: spacing.lg }}>
+            {PERM_GROUPS.map((group) => (<View key={group.title} style={{ gap: spacing.sm }}>
+                <AppText variant="caption" weight="semibold" color={colors.textMuted} style={styles.groupLabel}>
+                  {group.title.toUpperCase()}
+                </AppText>
+                {group.items.map(({ key, label }) => {
+                    const rule = perms[key];
+                    const summary = !rule.enabled
+                        ? 'Blocked'
+                        : rule.needsApproval
+                            ? `${label} (${t('admin.needsApproval').toLowerCase()})`
+                            : `${label} (allowed directly)`;
+                    return (<Animated.View key={key} layout={LinearTransition.springify()} style={styles.permRow}>
+                      <View style={styles.permTop}>
+                        <View style={{ flex: 1 }}>
+                          <AppText variant="body" weight="semibold">{label}</AppText>
+                          <AppText variant="caption" color={colors.textSecondary}>
+                            {summary}
+                          </AppText>
+                        </View>
+                        <Toggle value={rule.enabled} onValueChange={(v) => updatePerm(key, { enabled: v })}/>
+                      </View>
+                      {rule.enabled ? (<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} style={styles.permSub}>
+                          <AppText variant="small" color={colors.textSecondary}>
+                            {t('admin.needsApproval')}
+                          </AppText>
+                          <Toggle value={rule.needsApproval} onValueChange={(v) => updatePerm(key, { needsApproval: v })}/>
+                        </Animated.View>) : null}
+                    </Animated.View>);
+                })}
+              </View>))}
+
+            <View style={{ gap: spacing.sm }}>
+              <AppText variant="caption" weight="semibold" color={colors.textMuted} style={styles.groupLabel}>
+                ADMIN-ONLY (LOCKED)
+              </AppText>
+              {LOCKED_PERMS.map((item) => (<View key={item.key} style={[styles.permRow, styles.lockedRow]}>
                   <View style={styles.permTop}>
-                    <View style={{ flex: 1 }}>
-                      <AppText variant="body" weight="semibold">{label}</AppText>
-                      <AppText variant="caption" color={colors.textSecondary}>
-                        {summary}
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Lock size={14} color={colors.textMuted}/>
+                        <AppText variant="body" weight="semibold" color={colors.textSecondary}>
+                          {item.label}
+                        </AppText>
+                      </View>
+                      <AppText variant="caption" color={colors.textMuted}>
+                        {item.reason}
                       </AppText>
                     </View>
-                    <Toggle value={rule.enabled} onValueChange={(v) => updatePerm(key, { enabled: v })}/>
+                    <Toggle value={false} disabled onValueChange={() => { }}/>
                   </View>
-                  <View style={styles.permSub}>
-                    <AppText variant="small" color={rule.enabled ? colors.textSecondary : colors.textMuted}>
-                      {t('admin.needsApproval')}
-                    </AppText>
-                    <Toggle value={rule.needsApproval} disabled={!rule.enabled} onValueChange={(v) => updatePerm(key, { needsApproval: v })}/>
-                  </View>
-                </View>);
-        })}
+                </View>))}
+            </View>
           </View>
         </Card>
 
@@ -175,6 +217,8 @@ const styles = StyleSheet.create({
         borderBottomColor: colors.borderLight,
         gap: spacing.xs,
     },
+    groupLabel: { letterSpacing: 0.6 },
+    lockedRow: { opacity: 0.72 },
     permTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     permSub: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: spacing.sm },
 });

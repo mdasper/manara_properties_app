@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
+import Animated, { LinearTransition, ZoomIn, ZoomOut } from 'react-native-reanimated';
+import { Image } from 'expo-image';
 import { MoreVertical } from 'lucide-react-native';
 import { colors, durations, radius, shadows, spacing } from '../../theme';
 import { useManagerStore } from '../../store/useManagerStore';
 import { usePropertyStore } from '../../store/usePropertyStore';
 import { FadeInStagger, PressableScale } from '../../components/motion';
-import { AppText, Avatar, Button, Card, Chip, Dialog, EmptyState, IconButton, ListRowSkeleton, StatusChip, } from '../../components/ui';
+import { AppText, Avatar, Button, Card, Dialog, EmptyState, IconButton, ListRowSkeleton, StatusChip, } from '../../components/ui';
 export function ManagersListView() {
     const { t } = useTranslation();
     const router = useRouter();
@@ -28,7 +29,8 @@ export function ManagersListView() {
     const renderItem = ({ item, index }) => {
         const menuOpen = menuId === item.id;
         return (<FadeInStagger index={index}>
-        <Card style={{ ...styles.card, opacity: item.active ? 1 : 0.55 }}>
+        <Animated.View layout={LinearTransition.springify()}>
+        <Card style={{ ...styles.card, opacity: item.active ? 1 : 0.55 }} onPress={() => router.push(`/(admin)/manager-form?id=${item.id}`)}>
           <View style={styles.row}>
             <Avatar name={item.name} size={46}/>
             <View style={{ flex: 1 }}>
@@ -44,7 +46,12 @@ export function ManagersListView() {
               <View style={styles.chipsRow}>
                 {item.assignedPropertyIds.map((pid) => {
                 const prop = properties.find((p) => p.id === pid);
-                return (<Chip key={pid} label={prop?.name ?? pid} onPress={() => { }} style={{ paddingVertical: 3 }}/>);
+                return (<View key={pid} style={styles.photoChip}>
+                    {prop?.imageUrl ? (<Image source={{ uri: prop.imageUrl }} style={styles.photoChipImg} contentFit="cover"/>) : null}
+                    <AppText variant="caption" weight="medium" numberOfLines={1}>
+                      {prop?.name ?? pid}
+                    </AppText>
+                  </View>);
             })}
               </View>
             </View>
@@ -77,6 +84,7 @@ export function ManagersListView() {
               </PressableScale>
             </Animated.View>) : null}
         </Card>
+        </Animated.View>
       </FadeInStagger>);
     };
     if (error && managers.length === 0) {
@@ -108,6 +116,23 @@ const styles = StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+    photoChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingVertical: 3,
+        paddingHorizontal: 8,
+        paddingLeft: 4,
+        borderRadius: radius.pill,
+        backgroundColor: colors.surfaceMuted,
+        borderWidth: 1,
+        borderColor: colors.borderLight,
+    },
+    photoChipImg: {
+        width: 18,
+        height: 18,
+        borderRadius: 9,
+    },
     popover: {
         position: 'absolute',
         right: 12,

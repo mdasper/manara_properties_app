@@ -36,6 +36,12 @@ export default function AgreementsListScreen() {
         const totalDays = Math.max(1, end.diff(start, 'day'));
         const elapsedDays = Math.max(0, Math.min(totalDays, dayjs().diff(start, 'day')));
         const progressPct = Math.round((elapsedDays / totalDays) * 100);
+        const daysLeft = end.diff(dayjs(), 'day');
+        const expiryTone = daysLeft <= 30
+            ? { bg: colors.dangerTint, fg: colors.danger, label: daysLeft <= 0 ? 'Expired' : `${daysLeft}d left` }
+            : daysLeft <= 60
+                ? { bg: colors.warningTint, fg: colors.warning, label: `${daysLeft}d left` }
+                : { bg: colors.successTint, fg: colors.success, label: `${daysLeft}d left` };
         return (<FadeInStagger index={index}>
         <PressableScale onPress={() => router.push(`/(admin)/agreement/${item.id}`)}>
           <Card>
@@ -48,7 +54,14 @@ export default function AgreementsListScreen() {
                   {prop?.name ?? 'MANARA'} · Unit {item.unitNumber}
                 </AppText>
               </View>
-              <StatusChip status={item.status}/>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={[styles.expiryChip, { backgroundColor: expiryTone.bg }]}>
+                  <AppText variant="caption" weight="bold" color={expiryTone.fg}>
+                    {expiryTone.label}
+                  </AppText>
+                </View>
+                <StatusChip status={item.status}/>
+              </View>
             </View>
 
             <View style={styles.datesRow}>
@@ -83,4 +96,5 @@ const styles = StyleSheet.create({
     datesRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs },
     barTrack: { height: 6, borderRadius: radius.full, backgroundColor: colors.surfaceMuted, marginTop: spacing.xs, overflow: 'hidden' },
     barFill: { height: 6, backgroundColor: colors.primary, borderRadius: radius.full },
+    expiryChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
 });

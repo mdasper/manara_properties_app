@@ -1,10 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Modal, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import Animated, { FadeIn, FadeOut, SlideInLeft, SlideOutLeft, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { BlurView } from 'expo-blur';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { FadeIn, FadeInLeft, FadeOut, runOnJS, SlideInLeft, SlideOutLeft, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { BarChart3, Bell, Building2, CheckCircle2, CreditCard, FileText, Home, LayoutDashboard, LogOut, Phone, Settings, Wrench } from 'lucide-react-native';
 import { brand } from '../../config/brand';
 import { useAppStore } from '../../store/useAppStore';
@@ -16,7 +16,6 @@ import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Divider } from './SectionHeader';
-import { IconButton } from './IconButton';
 import { ListItem } from './ListItem';
 import { StatusChip } from './StatusChip';
 import { Toggle } from './Toggle';
@@ -28,29 +27,28 @@ export function AppDrawer({ visible, onClose, inline = false }) {
     const pendingCount = usePendingApprovalsCount();
     const [logoutOpen, setLogoutOpen] = useState(false);
     const dragX = useSharedValue(0);
-    useEffect(() => {
-        if (visible)
-            dragX.value = 0;
-    }, [visible, dragX]);
     const dragStyle = useAnimatedStyle(() => ({
         transform: [{ translateX: dragX.value }],
     }));
-    const panResponder = useRef(PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy),
-        onPanResponderMove: (_, g) => {
-            if (g.dx < 0)
-                dragX.value = g.dx;
-        },
-        onPanResponderRelease: (_, g) => {
-            if (g.dx < -60 || g.vx < -0.4) {
-                dragX.value = withTiming(-360, { duration: 180 });
-                setTimeout(onClose, 180);
+    const panGesture = Gesture.Pan()
+        .activeOffsetX([-12, 12])
+        .onUpdate((e) => {
+            if (e.translationX < 0)
+                dragX.set(e.translationX);
+        })
+        .onEnd((e) => {
+            if (e.translationX < -60 || e.velocityX < -400) {
+                dragX.set(withTiming(-360, { duration: 180 }));
+                runOnJS(onClose)();
             }
             else {
-                dragX.value = withSpring(0, { damping: 18, stiffness: 200 });
+                dragX.set(withSpring(0, { damping: 18, stiffness: 200 }));
             }
-        },
-    })).current;
+        });
+    useEffect(() => {
+        if (visible)
+            dragX.set(0);
+    }, [visible, dragX]);
     const go = (path) => {
         onClose();
         router.push(path);
@@ -61,7 +59,8 @@ export function AppDrawer({ visible, onClose, inline = false }) {
             <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(15, 23, 42, 0.08)' }]} onPress={onClose}/>
           </Animated.View>) : null}
 
-        <Animated.View {...panResponder.panHandlers} entering={inline ? undefined : SlideInLeft.duration(durations.standard)} exiting={inline ? undefined : SlideOutLeft.duration(durations.micro)} style={[styles.drawer, { backgroundColor: '#FFFFFF' }, !inline && dragStyle]}>
+        <GestureDetector gesture={panGesture}>
+        <Animated.View entering={inline ? undefined : SlideInLeft.duration(durations.standard)} exiting={inline ? undefined : SlideOutLeft.duration(durations.micro)} style={[styles.drawer, { backgroundColor: '#FFFFFF' }, !inline && dragStyle]}>
           <SafeAreaView style={{ flex: 1 }}>
             <View style={styles.header}>
               <Avatar name={user?.name ?? 'User'} size={48}/>
@@ -74,6 +73,7 @@ export function AppDrawer({ visible, onClose, inline = false }) {
             </View>
 
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingVertical: 8 }}>
+              <Animated.View entering={FadeInLeft.duration(durations.standard).delay(30)}>
               {role === 'admin' && (<>
                   <ListItem style={styles.item} left={<View style={[styles.iconChip, { backgroundColor: '#E0E7FF' }]}><LayoutDashboard size={18} color="#1E3A8A"/></View>} title={t('admin.dashboard')} onPress={() => go('/(admin)')}/>
                   <ListItem style={styles.item} left={<View style={[styles.iconChip, { backgroundColor: '#FEF3C7' }]}><CheckCircle2 size={18} color="#B45309"/></View>} title={t('admin.approvals')} right={pendingCount > 0 ? <StatusChip status="pending" label={formatBadgeCount(pendingCount)}/> : undefined} onPress={() => go('/(admin)/approvals')}/>
@@ -103,6 +103,7 @@ export function AppDrawer({ visible, onClose, inline = false }) {
                 <AppText variant="body" weight="semibold" color="#0B1330">தமிழ்</AppText>
                 <Toggle value={language === 'ta'} onValueChange={toggleLanguage}/>
               </View>
+              </Animated.View>
             </ScrollView>
 
             <View style={[styles.footer, { borderTopColor: colors.border }]}>
@@ -113,6 +114,7 @@ export function AppDrawer({ visible, onClose, inline = false }) {
             </View>
           </SafeAreaView>
         </Animated.View>
+        </GestureDetector>
       </View>
 
       <Dialog visible={logoutOpen} title={t('common.logoutTitle')} message={t('common.logoutConfirm')} destructive confirmLabel={t('auth.signOut')} cancelLabel={t('common.cancel')} onCancel={() => setLogoutOpen(false)} onConfirm={() => {

@@ -60,6 +60,9 @@ export default function ReceiptScreen() {
 
       <ScrollView contentContainerStyle={styles.scroll}>
         <Card style={styles.receiptCard}>
+          <View pointerEvents="none" style={styles.watermarkWrap}>
+            <AppText style={styles.watermarkText}>M</AppText>
+          </View>
           <View style={styles.top}>
             <View style={styles.logo}>
               <Building2 size={22} color="#fff"/>
@@ -109,7 +112,19 @@ export default function ReceiptScreen() {
 const styles = StyleSheet.create({
     root: { flex: 1, backgroundColor: colors.background },
     scroll: { padding: spacing.md, gap: spacing.md },
-    receiptCard: { padding: spacing.lg },
+    receiptCard: { padding: spacing.lg, position: 'relative', overflow: 'hidden' },
+    watermarkWrap: {
+        ...StyleSheet.absoluteFillObject,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: 0.045,
+    },
+    watermarkText: {
+        fontSize: 180,
+        fontWeight: '900',
+        color: colors.primary,
+        transform: [{ rotate: '-18deg' }],
+    },
     top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     logo: {
         width: 42,

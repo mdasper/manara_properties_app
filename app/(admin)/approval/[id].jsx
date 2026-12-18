@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { XCircle } from 'lucide-react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { colors, radius, spacing } from '../../../src/theme';
 import { useApprovalStore } from '../../../src/store/useApprovalStore';
 import { formatDate } from '../../../src/utils/format';
 import { AnimatedCheckmark, FadeInStagger, usePressHaptics } from '../../../src/components/motion';
-import { AppText, Avatar, Button, Card, Dialog, EmptyState, Input, ScreenHeader, SectionHeader, StatusChip, Timeline, Toast, } from '../../../src/components/ui';
+import { AppText, Avatar, BottomSheet, Button, Card, EmptyState, Input, ScreenHeader, SectionHeader, StatusChip, Timeline, Toast, } from '../../../src/components/ui';
 export default function ApprovalDetailScreen() {
     const { id } = useLocalSearchParams();
     const router = useRouter();
@@ -17,8 +18,15 @@ export default function ApprovalDetailScreen() {
     const { triggerSuccess, triggerError } = usePressHaptics();
     const request = approvals.find((a) => a.id === id);
     const [comment, setComment] = useState('');
-    const [confirmMode, setConfirmMode] = useState(null);
+    const [sheetMode, setSheetMode] = useState(null);
     const [resultState, setResultState] = useState(null);
+    const pulseScale = useSharedValue(1);
+    useEffect(() => {
+        pulseScale.value = withRepeat(withSequence(withTiming(1.025, { duration: 380 }), withTiming(1, { duration: 380 })), 2, false);
+    }, [pulseScale]);
+    const pulseStyle = useAnimatedStyle(() => ({
+        transform: [{ scale: pulseScale.value }],
+    }));
     const [toast, setToast] = useState({
         visible: false,
         message: '',
@@ -34,13 +42,13 @@ export default function ApprovalDetailScreen() {
         ...Object.keys(request.afterPayload),
     ]));
     const handleConfirm = async () => {
-        if (confirmMode === 'reject' && !comment.trim()) {
+        if (sheetMode === 'reject' && !comment.trim()) {
             triggerError();
             setToast({ visible: true, message: t('admin.commentRequired'), type: 'error' });
             return;
         }
-        const mode = confirmMode;
-        setConfirmMode(null);
+        const mode = sheetMode;
+        setSheetMode(null);
         if (mode === 'approve') {
             await approveRequest(request.id, comment.trim() || undefined);
             triggerSuccess();
@@ -90,7 +98,7 @@ export default function ApprovalDetailScreen() {
             const oldVal = String(request.beforePayload[k] ?? '—');
             const newVal = String(request.afterPayload[k] ?? '—');
             const changed = oldVal !== newVal;
-            return (<View key={k} style={styles.diffRow}>
+            return (<Animated.View key={k} style={[styles.diffRow, changed ? pulseStyle : undefined]}>
                     <AppText variant="caption" weight="semibold" color={colors.textSecondary} style={{ width: 80 }}>
                       {k}
                     </AppText>
@@ -104,41 +112,34 @@ export default function ApprovalDetailScreen() {
                         {newVal}
                       </AppText>
                     </View>
-                  </View>);
+                  </Animated.View>);
         })}
             </View>
           </Card>
         </FadeInStagger>
 
-        {request.status === 'pending' ? (<FadeInStagger index={3}>
-            <Card>
-              <Input label={t('admin.adminComment')} placeholder="Optional for approve, required for reject" value={comment} onChangeText={setComment}/>
-            </Card>
-          </FadeInStagger>) : null}
-
-        <FadeInStagger index={4}>
-          <Card>
-            <SectionHeader title="History"/>
-            <Timeline items={request.history.map((h) => ({
-            id: h.id,
-            title: h.action,
-            subtitle: h.actor,
-            time: h.timestamp,
-        }))}/>
-          </Card>
-        </FadeInStagger>
-
-        {resultState === 'approved' ? (<View style={{ alignItems: 'center' }}><AnimatedCheckmark size={52}/></View>) : resultState === 'rejected' ? (<View style={{ alignItems: 'center' }}><XCircle size={52} color={colors.danger}/></View>) : null}
       </ScrollView>
 
       {request.status === 'pending' ? (<View style={styles.bottomBar}>
-          <Button title={t('admin.reject')} variant="danger" onPress={() => setConfirmMode('reject')} style={{ flex: 1 }}/>
-          <Button title={t('admin.approve')} variant="success" onPress={() => setConfirmMode('approve')} style={{ flex: 1 }}/>
+          <Button title={t('admin.reject')} variant="danger" onPress={() => setSheetMode('reject')} style={{ flex: 1 }}/>
+          <Button title={t('admin.approve')} variant="success" onPress={() => setSheetMode('approve')} style={{ flex: 1 }}/>
         </View>) : null}
 
-      <Dialog visible={Boolean(confirmMode)} title={confirmMode === 'approve' ? t('admin.approve') : t('admin.reject')} message={confirmMode === 'approve'
+      <BottomSheet visible={Boolean(sheetMode)} onClose={() => setSheetMode(null)}>
+        <AppText variant="heading" style={{ marginBottom: spacing.xs }}>
+          {sheetMode === 'approve' ? t('admin.approve') : t('admin.reject')}
+        </AppText>
+        <AppText variant="small" color={colors.textSecondary} style={{ marginBottom: spacing.sm }}>
+          {sheetMode === 'approve'
             ? 'Apply this change to live property/tenant data?'
-            : 'Reject this manager request?'} destructive={confirmMode === 'reject'} confirmLabel={t('common.confirm')} cancelLabel={t('common.cancel')} onCancel={() => setConfirmMode(null)} onConfirm={() => void handleConfirm()}/>
+            : 'Provide a reason for rejecting this manager request.'}
+        </AppText>
+        <Input label={t('admin.adminComment')} placeholder={sheetMode === 'approve' ? 'Optional comment' : 'Required reason for rejection'} value={comment} onChangeText={setComment}/>
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>
+          <Button title={t('common.cancel')} variant="secondary" onPress={() => setSheetMode(null)} style={{ flex: 1 }}/>
+          <Button title={t('common.confirm')} variant={sheetMode === 'reject' ? 'danger' : 'success'} onPress={() => void handleConfirm()} style={{ flex: 1 }}/>
+        </View>
+      </BottomSheet>
     </SafeAreaView>);
 }
 const styles = StyleSheet.create({

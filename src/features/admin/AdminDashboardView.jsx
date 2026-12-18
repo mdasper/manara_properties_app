@@ -2,7 +2,6 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Dimensions, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, } from 'react-native-reanimated';
 import { Building2, CreditCard, Home, KeyRound, UserPlus, Users, Wallet, Wrench, } from 'lucide-react-native';
@@ -14,7 +13,7 @@ import { formatINR } from '../../utils/format';
 import { useTheme } from '../../hooks/useTheme';
 import { MoneyText } from '../../components/ui/MoneyText';
 import { FadeInStagger, PressableScale, ProgressRing } from '../../components/motion';
-import { AppText, Avatar, Button, Card, EmptyState, FAB, GlassCard, ListItem, SectionHeader, StatCard, StatSkeleton, StatusChip, Timeline, TopProgressBar, } from '../../components/ui';
+import { AppImage, AppText, Avatar, Button, EmptyState, FAB, GlassCard, ListItem, SectionHeader, StatCard, StatSkeleton, StatusChip, Timeline, TopProgressBar, } from '../../components/ui';
 import { RoleHeader } from '../../components/ui/RoleHeader';
 import { selectDashboardMetrics } from '../dashboard/selectors';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -29,7 +28,7 @@ function CarouselPropertyCard({ item, index, scrollX, onPress }) {
     });
     return (<Animated.View style={[{ width: CARD_WIDTH }, animStyle]}>
       <PressableScale onPress={onPress} style={styles.carouselCard}>
-        <Image source={{ uri: item.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200}/>
+        <AppImage uri={item.imageUrl} monogram={item.name} style={StyleSheet.absoluteFill} recyclingKey={item.id}/>
         <LinearGradient colors={['rgba(15,23,42,0.1)', 'rgba(15,23,42,0.85)']} style={StyleSheet.absoluteFill}/>
         <View style={styles.carouselContent}>
           <StatusChip status={item.vacantUnits > 0 ? 'occupied' : 'occupied'} label={`${item.occupiedUnits}/${item.totalUnits} ${t('common.occupied')}`}/>
@@ -46,7 +45,6 @@ function CarouselPropertyCard({ item, index, scrollX, onPress }) {
 export function AdminDashboardView() {
     const { t } = useTranslation();
     const router = useRouter();
-    const { colors: themeColors, isDark } = useTheme();
     const { properties, loading, error, fetchProperties } = usePropertyStore();
     const pendingApprovalsCount = usePendingApprovalsCount();
     const approvals = useApprovalStore((s) => s.approvals);
@@ -64,9 +62,15 @@ export function AdminDashboardView() {
         setPayments(payData);
     }, [fetchProperties]);
     useEffect(() => {
-        void loadAll();
-        pulse.value = withRepeat(withSequence(withTiming(1.35, { duration: 750 }), withTiming(1, { duration: 750 })), -1, false);
-    }, [loadAll, pulse]);
+        let active = true;
+        void fetchProperties();
+        void paymentRepository.getAll().then((payData) => {
+            if (active)
+                setPayments(payData);
+        });
+        pulse.set(withRepeat(withSequence(withTiming(1.35, { duration: 750 }), withTiming(1, { duration: 750 })), -1, false));
+        return () => { active = false; };
+    }, [fetchProperties, pulse]);
     const onRefresh = async () => {
         setRefreshing(true);
         await loadAll();

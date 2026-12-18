@@ -3,7 +3,9 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { colors, spacing } from '../../src/theme';
+import { Image } from 'expo-image';
+import { AlertTriangle } from 'lucide-react-native';
+import { colors, radius, spacing } from '../../src/theme';
 import { useOperationsStore } from '../../src/store/useOperationsStore';
 import { usePropertyStore } from '../../src/store/usePropertyStore';
 import { formatDate, formatINR } from '../../src/utils/format';
@@ -29,18 +31,28 @@ export default function MaintenanceListScreen() {
     const filtered = maintenance.filter((m) => filter === 'all' || m.status === filter);
     const renderItem = ({ item, index }) => {
         const prop = properties.find((p) => p.id === item.propertyId);
+        const isUrgent = item.priority === 'emergency' || item.priority === 'high';
         return (<FadeInStagger index={index}>
         <PressableScale onPress={() => router.push(`/(admin)/maintenance/${item.id}`)}>
-          <Card>
+          <Card style={isUrgent ? styles.urgentCard : undefined}>
             <View style={styles.topRow}>
               <AppText variant="heading" style={{ flex: 1 }} numberOfLines={1}>
                 {item.title}
               </AppText>
+              {isUrgent ? (<View style={styles.urgentBadge}>
+                  <AlertTriangle size={12} color={colors.danger}/>
+                  <AppText variant="caption" weight="bold" color={colors.danger}>
+                    {item.priority.toUpperCase()}
+                  </AppText>
+                </View>) : null}
               <StatusChip status={item.status}/>
             </View>
             <AppText variant="small" color={colors.textSecondary} style={{ marginTop: 2 }}>
               {prop?.name ?? 'MANARA'} · Unit {item.unitNumber}
             </AppText>
+            {item.photos?.length > 0 ? (<View style={styles.thumbRow}>
+                {item.photos.slice(0, 3).map((uri, i) => (<Image key={`${item.id}-p-${i}`} source={{ uri }} style={styles.thumb} contentFit="cover"/>))}
+              </View>) : null}
             <View style={styles.footer}>
               <AppText variant="caption" color={colors.textMuted}>
                 {item.priority.toUpperCase()} · {formatDate(item.createdAt)}
@@ -76,4 +88,16 @@ const styles = StyleSheet.create({
     listPad: { padding: spacing.md, gap: spacing.sm, paddingBottom: 40 },
     topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs },
     footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.xs },
+    urgentCard: { borderLeftWidth: 3, borderLeftColor: colors.danger, backgroundColor: colors.dangerTint },
+    urgentBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: radius.pill,
+        backgroundColor: colors.surface,
+    },
+    thumbRow: { flexDirection: 'row', gap: 6, marginTop: spacing.xs },
+    thumb: { width: 40, height: 40, borderRadius: radius.sm },
 });

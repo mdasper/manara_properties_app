@@ -46,6 +46,7 @@ function RootNavigator() {
             <Stack.Screen name="(admin)"/>
             <Stack.Screen name="(manager)"/>
             <Stack.Screen name="(tenant)"/>
+            <Stack.Screen name="dev/gallery"/>
           </Stack>
           {drawerOpen ? (<Pressable style={StyleSheet.absoluteFill} onPress={() => setDrawerOpen(false)}/>) : null}
         </Animated.View>

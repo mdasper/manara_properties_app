@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, } from 'react-native-reanimated';
-import { Bell, Languages, Moon, ShieldAlert, Sun } from 'lucide-react-native';
+import { Bell, Languages, ShieldAlert } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { radius, spacing } from '../../theme';
 import { useAppStore } from '../../store/useAppStore';
@@ -10,7 +10,6 @@ import { usePendingApprovalsCount, formatBadgeCount } from '../../store/useAppro
 import { useTheme } from '../../hooks/useTheme';
 import { useReducedMotion } from '../motion/useReducedMotion';
 import { PressableScale } from '../motion/PressableScale';
-import { AppDrawer } from './AppDrawer';
 import { AppText } from './AppText';
 import { Avatar } from './Avatar';
 import { IconButton } from './IconButton';
@@ -22,9 +21,8 @@ export function RoleHeader({ notificationCount = 2, onNotificationPress, minimal
     const toggleLanguage = useAppStore((s) => s.toggleLanguage);
     const setDrawerOpen = useAppStore((s) => s.setDrawerOpen);
     const drawerOpen = useAppStore((s) => s.drawerOpen);
-    const toggleTheme = useAppStore((s) => s.toggleTheme);
     const pendingApprovals = usePendingApprovalsCount();
-    const { colors, isDark } = useTheme();
+    const { colors } = useTheme();
     const reduced = useReducedMotion();
     const badgeScale = useSharedValue(1);
     useEffect(() => {
