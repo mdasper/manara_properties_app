@@ -288,12 +288,77 @@ export const paymentRepository = {
         return paymentsStore.filter((p) => p.tenantId === tenantId);
     },
     async create(input) {
+        const id = `pay-${Date.now()}`;
+        if (!USE_MOCK && supabase) {
+            const row = {
+                id,
+                tenant_id: input.tenantId ?? null,
+                tenant_name: input.tenantName ?? '',
+                property_id: input.propertyId ?? null,
+                property_name: input.propertyName ?? '',
+                unit_number: input.unitNumber ?? '',
+                amount: input.amount ?? 0,
+                month: input.month ?? '',
+                due_date: input.dueDate ?? '',
+                paid_date: input.paidDate ?? null,
+                status: input.status ?? 'pending',
+                mode: input.mode ?? 'UPI',
+            };
+            const { data, error } = await supabase.from('payments').insert(row).select().single();
+            if (error) {
+                console.error('[paymentRepository.create]', error.message, error.details);
+            }
+            if (!error && data) {
+                return {
+                    id: data.id,
+                    tenantId: data.tenant_id ?? '',
+                    tenantName: data.tenant_name ?? '',
+                    propertyId: data.property_id ?? '',
+                    propertyName: data.property_name ?? '',
+                    unitNumber: data.unit_number ?? '',
+                    amount: data.amount ?? 0,
+                    month: data.month ?? '',
+                    dueDate: data.due_date ?? '',
+                    paidDate: data.paid_date ?? undefined,
+                    status: data.status ?? 'pending',
+                    mode: data.mode ?? 'UPI',
+                };
+            }
+        }
         await delay(350);
-        const created = { ...input, id: `pay-${Date.now()}` };
+        const created = { ...input, id };
         paymentsStore = [created, ...paymentsStore];
         return created;
     },
     async update(id, patch) {
+        if (!USE_MOCK && supabase) {
+            const dbPatch = {};
+            if (patch.status !== undefined)
+                dbPatch.status = patch.status;
+            if (patch.mode !== undefined)
+                dbPatch.mode = patch.mode;
+            if (patch.paidDate !== undefined)
+                dbPatch.paid_date = patch.paidDate;
+            if (patch.amount !== undefined)
+                dbPatch.amount = patch.amount;
+            const { data, error } = await supabase.from('payments').update(dbPatch).eq('id', id).select().single();
+            if (!error && data) {
+                return {
+                    id: data.id,
+                    tenantId: data.tenant_id ?? '',
+                    tenantName: data.tenant_name ?? '',
+                    propertyId: data.property_id ?? '',
+                    propertyName: data.property_name ?? '',
+                    unitNumber: data.unit_number ?? '',
+                    amount: data.amount ?? 0,
+                    month: data.month ?? '',
+                    dueDate: data.due_date ?? '',
+                    paidDate: data.paid_date ?? undefined,
+                    status: data.status ?? 'pending',
+                    mode: data.mode ?? 'UPI',
+                };
+            }
+        }
         await delay(300);
         let updated;
         paymentsStore = paymentsStore.map((p) => {
@@ -305,6 +370,10 @@ export const paymentRepository = {
         return updated;
     },
     async remove(id) {
+        if (!USE_MOCK && supabase) {
+            await supabase.from('payments').delete().eq('id', id);
+            return;
+        }
         await delay(300);
         paymentsStore = paymentsStore.filter((p) => p.id !== id);
     },

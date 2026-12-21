@@ -55,11 +55,7 @@ export default function ManagerPaymentsScreen() {
     const handleRecordPayment = async () => {
         if (!payTarget)
             return;
-        await markAsPaid(payTarget.id, {
-            mode: payMode,
-            paidDate: payDate,
-            amount: Number(payAmount) || payTarget.amount,
-        });
+        await markAsPaid(payTarget.id, payMode, payDate);
         setPaySuccess(true);
         setToastOpen(true);
         setTimeout(() => {
